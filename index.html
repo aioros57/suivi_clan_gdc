@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Suivi GDC Clash Royale – Contrôle du clan</title>
+<meta name="claude:search" content="Application multi-clans de suivi des guerres de clans (GDC, course de la rivière) pour un clan Clash Royale. On saisit chaque semaine de guerre, puis un classement sur plusieurs mois repère les mauvais élèves : decks non joués, peu de points de gloire. Tableau de bord, historique mensuel, export et import des données.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1f5;--panel:#fff;--ink:#1b2433;--mute:#5d6b82;--line:#d5dbe5;--acc:#243b6b;--acc-ink:#fff;
+--bad:#b3261e;--badbg:#fbe3e1;--mid:#9a6200;--midbg:#fcefd2;--ok:#1f7a4d;--okbg:#dcf2e5;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--panel:#182030;--ink:#e8edf6;--mute:#93a0b8;--line:#2b3750;--acc:#7fa2f0;--acc-ink:#10151f;
+--bad:#ff8a80;--badbg:#3d1d1c;--mid:#f2c15c;--midbg:#3a2d12;--ok:#6fd6a0;--okbg:#14352554;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151f;--panel:#182030;--ink:#e8edf6;--mute:#93a0b8;--line:#2b3750;--acc:#7fa2f0;--acc-ink:#10151f;--bad:#ff8a80;--badbg:#3d1d1c;--mid:#f2c15c;--midbg:#3a2d12;--ok:#6fd6a0;--okbg:#143525;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:26px;font-weight:800;margin:0 0 2px;letter-spacing:-.02em}
+h2{font-size:17px;margin:20px 0 8px}
+p.sub{margin:0 0 14px;color:var(--mute)}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-bottom:14px}
+nav button{background:none;border:0;padding:9px 14px;font:inherit;font-weight:600;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button.on{color:var(--ink);border-color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+textarea{width:100%;min-height:90px}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:6px;padding:8px 14px;font-weight:600;cursor:pointer}
+.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:none;color:var(--bad);border:1px solid var(--bad);padding:3px 8px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.wrap{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.tag{display:inline-block;border-radius:4px;padding:2px 8px;font-size:13px;font-weight:600}
+.tag.bad{background:var(--badbg);color:var(--bad)}.tag.mid{background:var(--midbg);color:var(--mid)}.tag.ok{background:var(--okbg);color:var(--ok)}
+tr.bad td:first-child{box-shadow:inset 4px 0 var(--bad)}
+tr.mid td:first-child{box-shadow:inset 4px 0 var(--mid)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpis div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpis b{display:block;font-size:24px;font-weight:800}
+.kpis span{color:var(--mute);font-size:13px}
+td input[type=number]{width:70px}
+.cell0{color:var(--ok)}.cellx{color:var(--bad);font-weight:800}
+.empty{padding:24px;text-align:center;color:var(--mute)}
+small{color:var(--mute)}a{color:var(--acc)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Suivi GDC Clash Royale</h1>
+<p class="sub">Saisis chaque semaine de guerre, puis repère les membres qui ne jouent pas leurs decks sur plusieurs mois.</p>
+<div class="row"><label>Clan <select id="cs"></select></label><span id="ct"></span></div>
+<nav id="nav">
+<button data-t="rank" class="on">Classement</button>
+<button data-t="new">Nouvelle guerre</button>
+<button data-t="imp">Import CSV</button>
+<button data-t="mem">Membres</button>
+<button data-t="clans">Clans</button>
+<button data-t="data">Historique et données</button>
+</nav>
+
+<section id="rank">
+<div class="row">
+<label>Période <select id="per"><option value="1">1 mois</option><option value="2">2 mois</option><option value="3" selected>3 mois</option><option value="6">6 mois</option><option value="12">12 mois</option><option value="999">Tout</option></select></label>
+<label>Alerte si decks non joués ≥ <input id="thm" type="number" min="1" max="100" style="width:64px"> %</label>
+<label>ou gloire/deck &lt; <input id="ths" type="number" min="0" max="1000" step="10" style="width:74px"></label>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="wrap"><table id="rt"></table></div>
+<h2>Decks non joués par mois</h2>
+<div class="wrap"><table id="mt"></table></div>
+</section>
+
+<section id="new" hidden>
+<div class="row">
+<label>Fin de la semaine <input type="date" id="wd"></label>
+<label>Decks max par joueur <input type="number" id="wt" min="1" max="16" value="16" style="width:70px"></label>
+<button class="btn alt" id="fill">Tout cocher</button>
+</div>
+<div class="wrap"><table id="wf"></table></div>
+<p><small>Décoche « Présent » pour un membre qui n’était pas dans la guerre. Decks : nombre de decks joués dans la semaine (16 max sur 4 jours). Gloire : points de gloire de la semaine.</small></p>
+<button class="btn" id="sw">Enregistrer la semaine</button> <span id="wmsg"></span>
+</section>
+
+<section id="imp" hidden>
+<div class="panel">
+<p style="margin:0 0 8px">1. Ouvre <span id="il"></span> sur RoyaleAPI (connexion requise) et télécharge le CSV de la course de la rivière.<br>2. Choisis le fichier ou colle son contenu, puis clique sur « Analyser ».</p>
+<div class="row"><input type="file" id="if" accept=".csv,.txt,text/csv"></div>
+<textarea id="it" placeholder="…ou colle ici le contenu du CSV"></textarea>
+<p><button class="btn alt" id="ia">Analyser</button></p></div>
+<div id="ib" hidden>
+<h2>Colonnes détectées</h2>
+<div class="row"><label>Pseudo <select id="mn"></select></label><label>Decks joués <select id="md"></select></label><label>Gloire <select id="mf"></select></label><label>Semaine / date <select id="mw"></select></label></div>
+<div class="row"><label>Date de fin (dernière semaine) <input type="date" id="id"></label><label>Decks max <input type="number" id="ix" min="1" max="16" value="16" style="width:70px"></label></div>
+<p id="ip"></p>
+<button class="btn" id="ig">Importer dans ce clan</button> <span id="imsg"></span>
+<p><small>Si une semaine existe déjà à la même date, elle est remplacée : tu peux donc réimporter le même fichier sans doublons. Les pseudos absents sont ajoutés aux membres.</small></p>
+</div>
+</section>
+
+<section id="mem" hidden>
+<div class="panel">
+<label for="ml">Ajouter des membres (un pseudo par ligne)</label>
+<textarea id="ml" placeholder="Pseudo1&#10;Pseudo2"></textarea>
+<p><button class="btn" id="am">Ajouter</button></p>
+</div>
+<h2>Membres actuels</h2>
+<div class="wrap"><table id="mtab"></table></div>
+</section>
+
+<section id="clans" hidden>
+<div class="panel"><div class="row"><label>Nom <input id="cn" placeholder="Mon clan"></label><label>Tag <input id="cg" placeholder="#P9UQ0LRL" style="width:130px"></label><button class="btn" id="ac">Ajouter le clan</button> <span id="cmsg"></span></div>
+<small>Le tag (#…) se trouve sur le profil du clan dans le jeu. Il sert d’identifiant et de lien vers RoyaleAPI. Chaque clan a ses propres membres et ses propres semaines.</small></div>
+<h2>Clans suivis</h2><div class="wrap"><table id="ctab"></table></div>
+</section>
+
+<section id="data" hidden>
+<h2>Semaines enregistrées</h2>
+<div class="wrap"><table id="wl"></table></div>
+<h2>Sauvegarde</h2>
+<div class="row">
+<button class="btn" id="ex">Copier les données</button>
+<button class="btn alt" id="im">Importer</button>
+<button class="btn alt" id="demo">Charger un exemple</button>
+<button class="btn alt" id="th">Thème clair / sombre</button>
+</div>
+<textarea id="io" placeholder="Colle ici des données exportées, puis clique sur Importer"></textarea>
+<p><small>Les données restent dans ce navigateur. Copie-les régulièrement pour les garder ou les passer à un autre co-chef.</small></p>
+</section>
+</main>
+<script>
+const KEY="gdc-cr-suivi-v1";
+let S={clans:[{id:"c1",name:"Mon clan",tag:"",members:[],wars:[]}],cur:"c1",th:{miss:25,fame:100}};
+function norm(o){if(!o.clans){const id="c1";o={clans:[{id,name:"Mon clan",tag:"",members:o.members||[],wars:o.wars||[]}],cur:id,th:o.th}}
+  if(!o.clans.length)o.clans=[{id:"c1",name:"Mon clan",tag:"",members:[],wars:[]}];
+  o.clans.forEach(c=>{c.members=c.members||[];c.wars=c.wars||[];c.tag=c.tag||""});
+  if(!o.clans.some(c=>c.id===o.cur))o.cur=o.clans[0].id;o.th=o.th||{miss:25,fame:100};return o}
+function C(){return S.clans.find(c=>c.id===S.cur)||S.clans[0]}
+function normTag(s){s=String(s||"").toUpperCase().replace(/O/g,"0").replace(/[^0-9A-Z]/g,"");return s?"#"+s:""}
+function tagOk(t){return !t||/^#[0289PYLQGRJCUV]{3,12}$/.test(t)}
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&(o.clans||(o.members&&o.wars)))S=norm(o)}}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const fr=d=>d.split("-").reverse().join("/");
+const f1=n=>(Math.round(n*10)/10).toString().replace(".",",");
+
+function show(t){
+  for(const s of ["rank","new","imp","mem","clans","data"])$(s).hidden=s!==t;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  if(t==="new")form();render();
+}
+$("nav").onclick=e=>{if(e.target.dataset.t)show(e.target.dataset.t)};
+
+function inPeriod(){
+  const n=+$("per").value,c=new Date();c.setMonth(c.getMonth()-n);
+  const cut=c.toISOString().slice(0,10);
+  return C().wars.filter(w=>n===999||w.date>=cut);
+}
+function stats(wars){
+  return C().members.map(m=>{
+    let wp=0,poss=0,used=0,fame=0;
+    for(const w of wars){const r=w.rows[m.id];if(!r)continue;wp++;poss+=w.max;used+=r.a;fame+=r.s}
+    const miss=poss-used,missPct=poss?miss/poss*100:0,avgS=used?fame/used:0;
+    let lvl="ok",why=[];
+    if(poss){
+      if(used===0){lvl="bad";why.push("n’attaque jamais")}
+      if(missPct>=S.th.miss){lvl="bad";why.push("attaques manquées")}
+      if(used&&avgS<S.th.fame){if(lvl!=="bad")lvl="mid";why.push("peu de gloire")}
+      if(lvl==="ok"&&missPct>=S.th.miss/2){lvl="mid";why.push("à surveiller")}
+    }
+    const note=poss?Math.round(.6*(100-missPct)+.4*Math.min(100,avgS/2.5)):0;
+    return{m,wp,poss,used,miss,missPct,avgS,fame,lvl,why,note};
+  }).filter(x=>x.wp>0);
+}
+function render(){
+  $("thm").value=S.th.miss;$("ths").value=S.th.fame;
+  const wars=inPeriod(),st=stats(wars).sort((a,b)=>a.note-b.note);
+  const bad=st.filter(x=>x.lvl==="bad").length,mid=st.filter(x=>x.lvl==="mid").length;
+  const tp=st.reduce((a,x)=>a+x.poss,0),tu=st.reduce((a,x)=>a+x.used,0);
+  $("kpis").innerHTML=`<div><b>${wars.length}</b><span>semaines sur la période</span></div><div><b style="color:var(--bad)">${bad}</b><span>mauvais élèves</span></div><div><b style="color:var(--mid)">${mid}</b><span>à surveiller</span></div><div><b>${tp?f1(tu/tp*100):0} %</b><span>decks joués</span></div>`;
+  $("rt").innerHTML=st.length?`<tr><th>Membre</th><th class="n">Semaines</th><th class="n">Decks</th><th class="n">Non joués</th><th class="n">Gloire/deck</th><th class="n">Gloire totale</th><th class="n">Note</th><th>Statut</th></tr>`+st.map(x=>`<tr class="${x.lvl}"><td><b>${esc(x.m.name)}</b></td><td class="n">${x.wp}</td><td class="n">${x.used}/${x.poss}</td><td class="n">${x.miss} (${Math.round(x.missPct)} %)</td><td class="n">${x.used?Math.round(x.avgS):"–"}</td><td class="n">${x.fame}</td><td class="n">${x.note}</td><td><span class="tag ${x.lvl}">${x.lvl==="bad"?"Mauvais élève":x.lvl==="mid"?"À surveiller":"OK"}</span>${x.why.length&&x.lvl!=="ok"?` <small>${x.why.join(", ")}</small>`:""}</td></tr>`).join(""):`<tr><td class="empty">Aucune semaine sur cette période. Ajoute des membres puis enregistre une semaine, ou charge un exemple dans « Historique et données ».</td></tr>`;
+  const months=[...new Set(wars.map(w=>w.date.slice(0,7)))].sort();
+  $("mt").innerHTML=months.length?`<tr><th>Membre</th>${months.map(m=>`<th class="n">${m.slice(5)}/${m.slice(2,4)}</th>`).join("")}<th class="n">Total</th></tr>`+st.slice().sort((a,b)=>b.miss-a.miss).map(x=>{
+    let tot=0;const cells=months.map(mo=>{let p=0,u=0,any=false;for(const w of wars){if(w.date.slice(0,7)!==mo)continue;const r=w.rows[x.m.id];if(r){any=true;p+=w.max;u+=r.a}}const ms=p-u;tot+=ms;return any?`<td class="n ${ms?"cellx":"cell0"}">${ms}</td>`:`<td class="n">–</td>`}).join("");
+    return`<tr><td>${esc(x.m.name)}</td>${cells}<td class="n"><b>${tot}</b></td></tr>`}).join(""):`<tr><td class="empty">Pas de données.</td></tr>`;
+}
+$("per").onchange=render;
+$("thm").onchange=()=>{S.th.miss=Math.max(1,+$("thm").value||25);save();render()};
+$("ths").onchange=()=>{S.th.fame=Math.max(0,+$("ths").value||100);save();render()};
+
+function form(){
+  if(!$("wd").value)$("wd").value=new Date().toISOString().slice(0,10);
+  const mx=+$("wt").value;
+  $("wf").innerHTML=C().members.length?`<tr><th>Présent</th><th>Membre</th><th class="n">Decks joués</th><th class="n">Gloire</th></tr>`+C().members.map(m=>`<tr data-id="${m.id}"><td><input type="checkbox" class="pr" checked aria-label="Présent"></td><td>${esc(m.name)}</td><td class="n"><input type="number" class="a" min="0" max="${mx}" value="${mx}"></td><td class="n"><input type="number" class="s" min="0" max="100000" value="0"></td></tr>`).join(""):`<tr><td class="empty">Ajoute d’abord des membres dans l’onglet « Membres ».</td></tr>`;
+}
+$("wt").onchange=form;
+$("fill").onclick=()=>document.querySelectorAll(".pr").forEach(c=>c.checked=true);
+$("sw").onclick=()=>{
+  const date=$("wd").value,max=Math.min(16,Math.max(1,+$("wt").value||16));
+  if(!date){$("wmsg").textContent="Choisis une date.";return}
+  const rows={};
+  document.querySelectorAll("#wf tr[data-id]").forEach(tr=>{
+    if(!tr.querySelector(".pr").checked)return;
+    const a=Math.min(max,Math.max(0,+tr.querySelector(".a").value||0));
+    rows[tr.dataset.id]={a,s:Math.max(0,+tr.querySelector(".s").value||0)};
+  });
+  if(!Object.keys(rows).length){$("wmsg").textContent="Aucun membre présent.";return}
+  C().wars.push({id:uid(),date,max,rows});C().wars.sort((a,b)=>a.date<b.date?-1:1);save();
+  $("wmsg").textContent="Semaine du "+fr(date)+" enregistrée.";form();render();lists();
+};
+
+function clansUI(){
+  $("cs").innerHTML=S.clans.map(c=>`<option value="${c.id}"${c.id===S.cur?" selected":""}>${esc(c.name)}${c.tag?" "+esc(c.tag):""}</option>`).join("");
+  const c=C();
+  $("ct").innerHTML=c.tag?`<a href="https://royaleapi.com/clan/${encodeURIComponent(c.tag.slice(1))}" target="_blank" rel="noopener">Voir sur RoyaleAPI</a>`:"<small>Aucun tag renseigné</small>";
+  $("ctab").innerHTML=`<tr><th>Nom</th><th>Tag</th><th class="n">Membres</th><th class="n">Semaines</th><th></th></tr>`+S.clans.map(k=>`<tr><td><input data-c="${k.id}" data-f="name" value="${esc(k.name)}"></td><td><input data-c="${k.id}" data-f="tag" value="${esc(k.tag)}" style="width:120px"></td><td class="n">${k.members.length}</td><td class="n">${k.wars.length}</td><td class="n">${k.id===S.cur?"<small>ouvert</small> ":`<button class="btn alt" data-o="${k.id}">Ouvrir</button> `}${S.clans.length>1?`<button class="btn del" data-d="${k.id}">Supprimer</button>`:""}</td></tr>`).join("");
+}
+$("cs").onchange=()=>{S.cur=$("cs").value;save();form();lists();render()};
+$("ac").onclick=()=>{
+  const name=$("cn").value.trim()||"Clan "+(S.clans.length+1),tag=normTag($("cg").value);
+  if(!tagOk(tag)){$("cmsg").textContent="Tag invalide : lettres autorisées 0289PYLQGRJCUV.";return}
+  if(tag&&S.clans.some(k=>k.tag===tag)){$("cmsg").textContent="Ce tag existe déjà.";return}
+  const k={id:uid(),name,tag,members:[],wars:[]};S.clans.push(k);S.cur=k.id;
+  $("cn").value="";$("cg").value="";$("cmsg").textContent="Clan ajouté et ouvert.";save();form();lists();render()};
+$("ctab").onchange=e=>{const k=S.clans.find(x=>x.id===e.target.dataset.c);if(!k)return;
+  if(e.target.dataset.f==="name")k.name=e.target.value.trim()||k.name;
+  else{const tg=normTag(e.target.value);if(tagOk(tg)&&!S.clans.some(x=>x!==k&&tg&&x.tag===tg))k.tag=tg}
+  save();clansUI()};
+$("ctab").onclick=e=>{const d=e.target.dataset;
+  if(d.o){S.cur=d.o;save();form();lists();render();return}
+  if(d.d){if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="Confirmer";return}
+    S.clans=S.clans.filter(k=>k.id!==d.d);if(!S.clans.some(k=>k.id===S.cur))S.cur=S.clans[0].id;save();form();lists();render()}};
+function clansUI2(){const c=C();$("il").innerHTML=c.tag?`<a href="https://royaleapi.com/clan/${encodeURIComponent(c.tag.slice(1))}/war/race/csv" target="_blank" rel="noopener">la page CSV de ${esc(c.name)}</a>`:"la page CSV de ton clan (renseigne d’abord son tag dans l’onglet Clans)"}
+function lists(){clansUI();clansUI2();
+  $("mtab").innerHTML=C().members.length?C().members.map(m=>`<tr><td>${esc(m.name)}</td><td class="n"><button class="btn del" data-m="${m.id}">Retirer</button></td></tr>`).join(""):`<tr><td class="empty">Aucun membre pour l’instant.</td></tr>`;
+  $("wl").innerHTML=C().wars.length?`<tr><th>Date</th><th class="n">Decks max</th><th class="n">Membres</th><th class="n">Non joués</th><th></th></tr>`+C().wars.slice().reverse().map(w=>{const v=Object.values(w.rows);return`<tr><td>${fr(w.date)}</td><td class="n">${w.max}</td><td class="n">${v.length}</td><td class="n">${v.reduce((a,r)=>a+w.max-r.a,0)}</td><td class="n"><button class="btn del" data-w="${w.id}">Supprimer</button></td></tr>`}).join(""):`<tr><td class="empty">Aucune semaine enregistrée.</td></tr>`;
+}
+$("am").onclick=()=>{
+  const names=$("ml").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  for(const n of names)if(!C().members.some(m=>m.name.toLowerCase()===n.toLowerCase()))C().members.push({id:uid(),name:n});
+  $("ml").value="";save();lists();render();
+};
+$("mtab").onclick=e=>{const id=e.target.dataset.m;if(!id)return;
+  if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="Confirmer";return}
+  C().members=C().members.filter(m=>m.id!==id);C().wars.forEach(w=>delete w.rows[id]);save();lists();render()};
+$("wl").onclick=e=>{const id=e.target.dataset.w;if(!id)return;
+  if(e.target.dataset.sure!=="1"){e.target.dataset.sure="1";e.target.textContent="Confirmer";return}
+  C().wars=C().wars.filter(w=>w.id!==id);save();lists();render()};
+
+$("ex").onclick=async()=>{const t=JSON.stringify(S);$("io").value=t;$("io").select();
+  try{await navigator.clipboard.writeText(t);$("ex").textContent="Copié"}catch(e){$("ex").textContent="Sélectionné : copie avec Ctrl+C"}
+  setTimeout(()=>$("ex").textContent="Copier les données",2500)};
+$("im").onclick=()=>{try{const o=JSON.parse($("io").value);if(!o.clans&&!(o.members&&o.wars))throw 0;S=norm(o);save();lists();render();$("im").textContent="Importé"}catch(e){$("im").textContent="Données invalides"}
+  setTimeout(()=>$("im").textContent="Importer",2500)};
+$("demo").onclick=()=>{
+  const names=["Dragon","Valkyrie","Ghost","Sniper","Wizard","Archer","Titan","Golem","Pekka","Lavaloon"];
+  const bias=[0,.05,.5,.1,.35,0,.1,.7,0,.2];
+  C().members=names.map(n=>({id:uid(),name:n}));C().wars=[];
+  const now=new Date();let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  for(let k=11;k>=0;k--){const d=new Date(now.getTime()-k*7*864e5);
+    const rows={};C().members.forEach((m,i)=>{let a=0;for(let j=0;j<16;j++)if(rnd()>bias[i])a++;
+      rows[m.id]={a,s:Math.round(a*(i===3||i===9?70+rnd()*30:150+rnd()*80))}});
+    C().wars.push({id:uid(),date:d.toISOString().slice(0,10),max:16,rows})}
+  save();lists();render()};
+$("th").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark"};
+
+let CSV={h:[],rows:[]};
+function parseCSV(txt){
+  txt=txt.replace(/^\uFEFF/,"");const first=txt.split(/\r?\n/)[0]||"";
+  const d=[",",";","\t"].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
+  const rows=[];let row=[],cur="",q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cur);cur=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&txt[i+1]==="\n")i++;row.push(cur);cur="";if(row.some(x=>x.trim()))rows.push(row);row=[]}
+    else cur+=c}
+  row.push(cur);if(row.some(x=>x.trim()))rows.push(row);return rows}
+const num=v=>parseInt(String(v||"").replace(/[^\d-]/g,""))||0;
+function pDate(s){let m=String(s).match(/(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=String(s).match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:null}
+function addDays(iso,n){const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function analyse(){
+  const rows=parseCSV($("it").value);
+  if(rows.length<2){$("imsg").textContent="CSV vide ou illisible.";$("ib").hidden=false;$("ip").textContent="";return}
+  CSV.h=rows[0].map(x=>x.trim());CSV.rows=rows.slice(1);
+  const o=n=>(n?'<option value="-1">(aucune)</option>':"")+CSV.h.map((h,i)=>`<option value="${i}">${esc(h||"colonne "+(i+1))}</option>`).join("");
+  const f=re=>CSV.h.findIndex(h=>re.test(h)),L=CSV.h.length-1;
+  ["mn","md","mf"].forEach(i=>$(i).innerHTML=o(0));$("mw").innerHTML=o(1);
+  const s=(id,i,d)=>$(id).value=String(i>=0?i:Math.min(L,d));
+  s("mn",f(/name|nom|pseudo|player|joueur/i),0);s("md",f(/deck|used|utilis|attaque|battle/i),1);s("mf",f(/fame|gloire|point/i),2);s("mw",f(/date|week|semaine|season|saison|section|period|end|fin/i),-1);
+  if(!$("id").value)$("id").value=new Date().toISOString().slice(0,10);
+  $("ib").hidden=false;$("imsg").textContent="";preview()}
+function plan(){
+  const n=+$("mn").value,d=+$("md").value,fm=+$("mf").value,w=+$("mw").value,G=new Map();
+  for(const r of CSV.rows){const name=(r[n]||"").trim();if(!name)continue;const k=w>=0?(r[w]||"").trim():"";
+    if(!G.has(k))G.set(k,new Map());const g=G.get(k),x=g.get(name)||{a:0,s:0};x.a+=num(r[d]);x.s+=num(r[fm]);g.set(name,x)}
+  let keys=[...G.keys()],dates={};
+  if(w<0||keys.length===1&&!pDate(keys[0]))keys.forEach(k=>dates[k]=$("id").value);
+  else if(keys.every(k=>pDate(k)))keys.forEach(k=>dates[k]=pDate(k));
+  else{keys.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));keys.forEach((k,i)=>dates[k]=addDays($("id").value,-7*(keys.length-1-i)))}
+  return{G,dates,keys}}
+function preview(){
+  const{G,dates,keys}=plan(),names=new Set();G.forEach(g=>g.forEach((_,n)=>names.add(n)));
+  const have=new Set(C().members.map(m=>m.name.toLowerCase())),nw=[...names].filter(n=>!have.has(n.toLowerCase())).length;
+  $("ip").textContent=`${CSV.rows.length} lignes lues : ${keys.length} semaine(s) (${keys.map(k=>fr(dates[k])).slice(0,4).join(", ")}${keys.length>4?"…":""}), ${names.size} joueurs, ${nw} nouveau(x) membre(s).`}
+$("if").onchange=()=>{const f=$("if").files[0];if(f)f.text().then(x=>{$("it").value=x;analyse()})};
+$("ia").onclick=analyse;
+["mn","md","mf","mw","id","ix"].forEach(i=>$(i).onchange=preview);
+$("ig").onclick=()=>{
+  const{G,dates}=plan(),cl=C();let nm=0;
+  G.forEach((g,k)=>{
+    const rows={};let mx=0;g.forEach(x=>mx=Math.max(mx,x.a));
+    const max=Math.min(16,Math.max(+$("ix").value||16,mx));
+    g.forEach((x,name)=>{let m=cl.members.find(y=>y.name.toLowerCase()===name.toLowerCase());
+      if(!m){m={id:uid(),name};cl.members.push(m);nm++}
+      rows[m.id]={a:Math.min(max,x.a),s:x.s}});
+    cl.wars=cl.wars.filter(w=>w.date!==dates[k]);cl.wars.push({id:uid(),date:dates[k],max,rows})});
+  cl.wars.sort((a,b)=>a.date<b.date?-1:1);save();lists();render();
+  $("imsg").textContent=`${G.size} semaine(s) importée(s), ${nm} membre(s) ajouté(s).`};
+lists();render();
+</script>
+</body>
+</html>
